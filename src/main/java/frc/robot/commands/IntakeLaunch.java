@@ -57,7 +57,7 @@ public class IntakeLaunch extends Command {
         // 2. Performance Checks
         double shooterError = Math.abs(m_launcher.targetSpeed - m_launcher.shooterEncoder.getVelocity());
         boolean rotationAligned = MathUtil.isNear(m_drive.rotationSetpoint, m_drive.convertGyroAngle(m_drive.getAngle()), m_drive.finalTolerance);
-        boolean distanceValid = m_drive.adjustedDistance > 2.436;
+        boolean distanceValid = m_drive.passing || m_drive.adjustedDistance > 2.436;
 
         // 3. Hysteresis Logic (100 RPM Start / 500 RPM Stay-Alive)
         if (!m_isFeeding) {

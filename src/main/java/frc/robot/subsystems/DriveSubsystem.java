@@ -15,6 +15,7 @@ import edu.wpi.first.hal.FRCNetComm.tInstances;
 import edu.wpi.first.hal.FRCNetComm.tResourceType;
 import edu.wpi.first.hal.HAL;
 import edu.wpi.first.math.MathUtil;
+import edu.wpi.first.math.Matrix;
 import edu.wpi.first.math.estimator.SwerveDrivePoseEstimator;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Pose3d;
@@ -24,6 +25,8 @@ import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.math.kinematics.SwerveDriveKinematics;
 import edu.wpi.first.math.kinematics.SwerveModulePosition;
 import edu.wpi.first.math.kinematics.SwerveModuleState;
+import edu.wpi.first.math.numbers.N1;
+import edu.wpi.first.math.numbers.N3;
 import edu.wpi.first.networktables.NetworkTableInstance;
 import edu.wpi.first.networktables.StructArrayPublisher;
 import edu.wpi.first.networktables.StructPublisher;
@@ -94,6 +97,8 @@ public class DriveSubsystem extends SubsystemBase {
   private final StructPublisher<Pose3d> m_latestPosePub;
 
   private double m_lastPoseTimestamp = -1;
+  // FPGA time of the last QuestNav pose reset; Quest frames older than this are ignored
+  private double m_lastQuestReset = -10;
   private boolean m_hasSeededPosition = false;
 
 
@@ -196,21 +201,7 @@ public class DriveSubsystem extends SubsystemBase {
             m_odometry.addVisionMeasurement(est.estimatedPose.toPose2d(), est.timestampSeconds, estStdDevs);
             
             if (isMultiTag) {
-                if(!m_hasSeededPosition) {
-                    m_hasSeededPosition = true;
-                    resetPose(est.estimatedPose);
-                } else {
-                    double currentCameraNoise = estStdDevs.get(0, 0); 
-                    double currentEstimateDrift = getPose().getTranslation()
-                        .getDistance(est.estimatedPose.toPose2d().getTranslation());
-                    
-                    SmartDashboard.putNumber("Front Drift", currentEstimateDrift);
-                    SmartDashboard.putNumber("Front Noise", currentCameraNoise);    
-
-                    if (currentCameraNoise < 0.15 && currentEstimateDrift > currentCameraNoise) {
-                        resetPose(est.estimatedPose);
-                    }
-                }
+                maybeReseedQuest(est.estimatedPose.toPose2d(), estStdDevs, "Front");
             }
         }
     });
@@ -225,21 +216,7 @@ public class DriveSubsystem extends SubsystemBase {
             m_odometry.addVisionMeasurement(est.estimatedPose.toPose2d(), est.timestampSeconds, estStdDevs);
             
             if (isMultiTag) {
-                if (!m_hasSeededPosition) {
-                    m_hasSeededPosition = true;
-                    resetPose(est.estimatedPose);
-                } else {
-                    double currentCameraNoise = estStdDevs.get(0, 0); 
-                    double currentEstimateDrift = getPose().getTranslation()
-                        .getDistance(est.estimatedPose.toPose2d().getTranslation());
-
-                    SmartDashboard.putNumber("Back Drift", currentEstimateDrift);
-                    SmartDashboard.putNumber("Back Noise", currentCameraNoise); 
-                        
-                    if (currentCameraNoise < 0.15 && currentEstimateDrift > currentCameraNoise) {
-                        resetPose(est.estimatedPose);
-                    }
-                }
+                maybeReseedQuest(est.estimatedPose.toPose2d(), estStdDevs, "Back");
             }
         }
     });
@@ -274,6 +251,12 @@ public class DriveSubsystem extends SubsystemBase {
       Pose3d robotPose = questPose.plus(Constants.Vision.ROBOT_TO_QUEST.inverse());
 
       allPoses.add(robotPose);
+
+      // Skip frames captured before (or just after) the last Quest reset; they are in the old frame
+      if (frame.dataTimestamp() < m_lastQuestReset + 0.1) {
+        rejectedPoses.add(robotPose);
+        continue;
+      }
 
       if (shouldReject(robotPose)) {
         rejectedPoses.add(robotPose);
@@ -487,7 +470,11 @@ public class DriveSubsystem extends SubsystemBase {
 
   /** Zeroes the heading of the robot. */
   public void zeroHeading() {
-    m_gyro.reset();
+    // Reset the heading through the pose estimator (and QuestNav) so position tracking stays intact.
+    // "Downfield" is 0 deg for blue and 180 deg for red, matching the field-relative drive flip.
+    Rotation2d downfield = redAlliance() ? Rotation2d.k180deg : Rotation2d.kZero;
+    resetOdometry(new Pose2d(getPose().getTranslation(), downfield));
+    m_lastQuestReset = Timer.getTimestamp();
   }
 
   /**
@@ -584,12 +571,12 @@ public class DriveSubsystem extends SubsystemBase {
 
         for (int i = 0; i < 5; i++) {
             double distance = robotPos.getDistance(predictedPos);
-            double radialVel = getVelocityFromTarget(aimLocation, getFieldRelativeSpeeds());
-            effectiveDistance = distance - (radialVel * timeOfFlight);
+            // The shifted target (predictedPos) already accounts for robot motion in every direction,
+            // so the distance to it is used directly; subtracting radial velocity again double-counts it.
+            effectiveDistance = distance;
             newRPM = Launcher.rpmTable.get(effectiveDistance);
             double horizontalVel = (newRPM * 4 * Math.PI * 0.3048 / 60 / 12 / 2.222) * Math.cos(LAUNCH_ANGLE_RADS);
-            double totalVel = horizontalVel - radialVel;
-            timeOfFlight = (distance / totalVel);
+            timeOfFlight = distance / horizontalVel;
             predictedPos = new Translation2d(
                 targetPos.getX() - (robotVelocity.vxMetersPerSecond * timeOfFlight),
                 targetPos.getY() - (robotVelocity.vyMetersPerSecond * timeOfFlight)
@@ -633,6 +620,34 @@ public class DriveSubsystem extends SubsystemBase {
         || pose.getX() > Constants.Vision.kTagLayout.getFieldLength()
         || pose.getY() < 0.0
         || pose.getY() > Constants.Vision.kTagLayout.getFieldWidth();
+  }
+
+  /**
+   * Seeds the pose from the first multi-tag fix, then re-seeds QuestNav only when it has clearly
+   * drifted. Small drift is left to the pose estimator, which already blends Quest and cameras.
+   */
+  private void maybeReseedQuest(Pose2d visionPose, Matrix<N3, N1> stdDevs, String camera) {
+    double now = Timer.getTimestamp();
+    if (!m_hasSeededPosition) {
+      resetOdometry(visionPose); // seeds both the pose estimator and QuestNav
+      m_lastQuestReset = now;
+      return;
+    }
+
+    double cameraNoise = stdDevs.get(0, 0);
+    double drift = getPose().getTranslation().getDistance(visionPose.getTranslation());
+    SmartDashboard.putNumber(camera + " Drift", drift);
+    SmartDashboard.putNumber(camera + " Noise", cameraNoise);
+
+    ChassisSpeeds speeds = getRobotRelativeSpeeds();
+    boolean nearlyStopped = Math.hypot(speeds.vxMetersPerSecond, speeds.vyMetersPerSecond) < 0.2
+        && Math.abs(speeds.omegaRadiansPerSecond) < 0.3;
+
+    if (nearlyStopped && cameraNoise < 0.15 && drift > 0.30 && now - m_lastQuestReset > 2.0) {
+      // Keep the current heading; the gyro/Quest heading is usually better than a single camera's
+      resetPose(new Pose2d(visionPose.getTranslation(), getPose().getRotation()));
+      m_lastQuestReset = now;
+    }
   }
 
   public void resetPose(Pose3d robotPose) {

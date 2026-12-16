@@ -174,7 +174,7 @@ FollowPath.Builder pathBuilder = new FollowPath.Builder(
   m_driverController.rightTrigger().onTrue(new LaunchDrive(m_robotDrive, m_driverController, m_launcher, RotationPID, m_intake));
   m_driverController.rightTrigger().onFalse(new ParallelCommandGroup(new FieldCentricDrive(m_robotDrive, m_driverController), new ZeroShooter(m_launcher, m_intake)));
   //m_driverController.x().whileTrue(new RunCommand(() -> m_robotDrive.setX(), m_robotDrive));
-  m_driverController.back().whileTrue(new RunCommand(() -> m_robotDrive.zeroHeading(), m_robotDrive));
+  m_driverController.back().onTrue(new InstantCommand(m_robotDrive::zeroHeading));
   //m_driverController.a().onTrue(new InstantCommand(() -> m_intake.changeSetpoint(.3), m_intake));
   //m_driverController.b().onTrue(new InstantCommand(() -> m_intake.changeSetpoint(0), m_intake));
   m_driverController.leftTrigger().onTrue(new IntakeLaunch(m_robotDrive, m_driverController, m_launcher, RotationPID, m_intake));
