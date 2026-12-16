@@ -59,6 +59,7 @@ public class RobotContainer {
   private final LauncherSubsystem m_launcher = new LauncherSubsystem();
   private final IntakeSubsystem m_intake = new IntakeSubsystem();
   // Status lights show the shot status (in range / too close / passing)
+  @SuppressWarnings("unused")
   private final LED m_led = new LED(m_robotDrive.getShot());
 
   // The driver's controller
