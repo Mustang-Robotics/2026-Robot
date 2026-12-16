@@ -7,39 +7,31 @@ import frc.robot.subsystems.DriveSubsystem;
 import frc.robot.subsystems.IntakeSubsystem;
 import frc.robot.subsystems.LauncherSubsystem;
 
+/**
+ * Autonomous shot from wherever the robot is: holds position, turns to the shot heading, spins up
+ * and feeds. Never finishes on its own, so give it a timeout in the auto.
+ */
 public class AutoLaunchDriveIntake extends Command {
     private final DriveSubsystem m_drive;
     private final LauncherSubsystem m_launcher;
-    private final double X_POSITION = 2.552;
-    private final double Y_POSITION = 0.656;
-    private final double FIELD_X = 16.540988;
-    private final double FIELD_Y = 8.069326;
-    private double m_X;
-    private double m_Y;
-    private final boolean m_rightSide;
-    private final ProfiledPIDController m_XDrivePID;
-    private final ProfiledPIDController m_YDrivePID;
     private final ProfiledPIDController m_RotationPID;
     private final IntakeSubsystem m_intake;
     
     private double intakeSetpoint;
     private boolean m_isFeeding = false; // Tracks if we are currently in a firing sequence
 
-    public AutoLaunchDriveIntake(boolean rightSide, ProfiledPIDController XDrivePID,ProfiledPIDController YDrivePID, LauncherSubsystem launcher, ProfiledPIDController PID, DriveSubsystem drive, IntakeSubsystem intake) {
+    public AutoLaunchDriveIntake(LauncherSubsystem launcher, ProfiledPIDController PID, DriveSubsystem drive, IntakeSubsystem intake) {
         m_drive = drive;
         m_launcher = launcher;
-        m_XDrivePID = XDrivePID;
-        m_YDrivePID = YDrivePID;
         m_RotationPID = PID;
         m_intake = intake;
-        m_rightSide = rightSide;
 
         addRequirements(m_drive, m_launcher, m_intake);
     }
 
     private boolean distanceCheck() {
-        // Returns true if passing mode is on OR we are beyond the threshold distance
-        return m_drive.passing || m_drive.adjustedDistance > 2.436;
+        // Passes have no minimum distance; hub shots must be far enough away
+        return m_drive.getShot().isDistanceValid();
     }
 
     @Override
@@ -50,52 +42,32 @@ public class AutoLaunchDriveIntake extends Command {
         double currentVelocity = m_drive.getTurnRate(); 
         
         m_RotationPID.reset(currentAngle, currentVelocity);
-        m_XDrivePID.reset(m_drive.getPose().getX(), m_drive.getFieldRelativeSpeeds().vxMetersPerSecond);
-        m_YDrivePID.reset(m_drive.getPose().getY(), m_drive.getFieldRelativeSpeeds().vyMetersPerSecond);
         
         intakeSetpoint = 0.005;
         m_intake.setPercent(1);
         m_isFeeding = false; // Reset firing state
 
-        if(m_drive.redAlliance){
-            if(m_rightSide){
-                m_X = FIELD_X - X_POSITION;
-                m_Y = Y_POSITION - Y_POSITION;
-            }else{
-                m_X = FIELD_X - X_POSITION;
-                m_Y = FIELD_Y;
-            }
-        }else{
-            if(m_rightSide){
-                m_X = X_POSITION;
-                m_Y = Y_POSITION;
-            }else{
-                m_X = X_POSITION;
-                m_Y = FIELD_Y - Y_POSITION;
-            }
-        }
-
     }
 
     @Override
     public void execute() {
-        // 1. Drive & Rotate
+        // 1. Hold position & Rotate (shoot in place)
         // Passing the converted gyro directly to the PID (which has continuous input enabled)
         m_drive.drive(
-                m_XDrivePID.calculate(m_drive.getPose().getX(), m_X),
-                m_YDrivePID.calculate(m_drive.getPose().getY(), m_Y),
-                m_RotationPID.calculate(m_drive.convertGyroAngle(m_drive.getAngle()), m_drive.rotationSetpoint),
+                0,
+                0,
+                m_RotationPID.calculate(m_drive.convertGyroAngle(m_drive.getAngle()), m_drive.getShot().getRotationSetpoint()),
                 false);
 
         // 2. Update Subsystem Targets
-        double clampedRPM = MathUtil.clamp(m_drive.adjustedRPM, 0, 5000);
+        double clampedRPM = MathUtil.clamp(m_drive.getShot().getRPM(), 0, 5000);
         m_launcher.setSpeed(clampedRPM);
         m_intake.changeSetpoint(intakeSetpoint);
 
         // 3. Hysteresis Logic for Rapid Fire
         double currentRPM = m_launcher.shooterEncoder.getVelocity();
         double shooterError = Math.abs(m_launcher.targetSpeed - currentRPM);
-        boolean rotationAligned = MathUtil.isNear(m_drive.rotationSetpoint, m_drive.convertGyroAngle(m_drive.getAngle()), m_drive.finalTolerance);
+        boolean rotationAligned = MathUtil.isNear(m_drive.getShot().getRotationSetpoint(), m_drive.convertGyroAngle(m_drive.getAngle()), m_drive.getShot().getTolerance());
         
         if (!m_isFeeding) {
             // Precision Start: Only start feeding if we are within 100 RPM and aligned
@@ -131,6 +103,7 @@ public class AutoLaunchDriveIntake extends Command {
 
     @Override
     public boolean isFinished() {
-        return MathUtil.isNear(m_Y, m_drive.getPose().getMeasureY().magnitude(), 0.1) && MathUtil.isNear(m_X, m_drive.getPose().getMeasureX().magnitude(), 0.1);
+        // Runs until the auto's timeout ends it
+        return false;
     }
 }

@@ -9,6 +9,7 @@ import frc.robot.Constants.OIConstants;
 import frc.robot.subsystems.DriveSubsystem;
 
 public class OrientDrive extends Command{
+    private double m_rotationSetpoint = 0;
     DriveSubsystem m_drive;
     CommandXboxController m_controller;
     ProfiledPIDController m_PID;
@@ -63,10 +64,10 @@ public class OrientDrive extends Command{
         double xInput = MathUtil.applyDeadband(m_controller.getRawAxis(1), OIConstants.kDriveDeadband);
         double yInput = MathUtil.applyDeadband(m_controller.getRawAxis(0), OIConstants.kDriveDeadband);
 
-        m_drive.rotationSetpoint = convertAngle(m_angle + allianceCheck());
+        m_rotationSetpoint = convertAngle(m_angle + allianceCheck());
 
         // Only apply PID rotation when there is a translation input on the left stick
-        double rot = m_PID.calculate(convertAngle(m_drive.getAngle()), m_drive.rotationSetpoint);
+        double rot = m_PID.calculate(convertAngle(m_drive.getAngle()), m_rotationSetpoint);
 
 
         m_drive.drive(

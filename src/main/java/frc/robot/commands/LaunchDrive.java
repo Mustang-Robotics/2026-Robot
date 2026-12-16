@@ -30,8 +30,8 @@ public class LaunchDrive extends Command {
     }
 
     private boolean distanceCheck() {
-        // Returns true if passing mode is on OR we are beyond the threshold distance
-        return m_drive.passing || m_drive.adjustedDistance > 2.436;
+        // Passes have no minimum distance; hub shots must be far enough away
+        return m_drive.getShot().isDistanceValid();
     }
 
     @Override
@@ -55,17 +55,17 @@ public class LaunchDrive extends Command {
         m_drive.drive(
                 -MathUtil.applyDeadband(m_controller.getRawAxis(1), OIConstants.kDriveDeadband) * 0.3,
                 -MathUtil.applyDeadband(m_controller.getRawAxis(0), OIConstants.kDriveDeadband) * 0.3,
-                m_PID.calculate(m_drive.convertGyroAngle(m_drive.getAngle()), m_drive.rotationSetpoint),
+                m_PID.calculate(m_drive.convertGyroAngle(m_drive.getAngle()), m_drive.getShot().getRotationSetpoint()),
                 true);
 
         // 2. Update Subsystem Targets
-        m_launcher.setSpeed(m_drive.adjustedRPM);
+        m_launcher.setSpeed(m_drive.getShot().getRPM());
         m_intake.changeSetpoint(intakeSetpoint);
 
         // 3. Hysteresis Logic for Rapid Fire
         double currentRPM = m_launcher.shooterEncoder.getVelocity();
         double shooterError = Math.abs(m_launcher.targetSpeed - currentRPM);
-        boolean rotationAligned = MathUtil.isNear(m_drive.rotationSetpoint, m_drive.convertGyroAngle(m_drive.getAngle()), m_drive.finalTolerance);
+        boolean rotationAligned = MathUtil.isNear(m_drive.getShot().getRotationSetpoint(), m_drive.convertGyroAngle(m_drive.getAngle()), m_drive.getShot().getTolerance());
         
         if (!m_isFeeding) {
             // Precision Start: Only start feeding if we are within 100 RPM and aligned

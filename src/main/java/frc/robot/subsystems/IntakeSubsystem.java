@@ -12,6 +12,7 @@ import com.revrobotics.spark.ClosedLoopSlot;
 import com.revrobotics.spark.SparkClosedLoopController;
 import com.revrobotics.spark.SparkLowLevel.MotorType;
 
+import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 
 
@@ -53,8 +54,9 @@ public class IntakeSubsystem extends SubsystemBase {
   }*/
 
   private void moveToSetpoint() {
-    // Calculate how far we are from the goal
-    double error = Math.abs(extendEncoder.getPosition() - extendTarget);
+    // Calculate how far we are from the goal. The absolute encoder wraps from 1 back to 0, so take
+    // the short way around (e.g. 0.99 vs 0.003 is 0.013 away, not 0.987).
+    double error = Math.abs(MathUtil.inputModulus(extendEncoder.getPosition() - extendTarget, -0.5, 0.5));
     
     // Choose a threshold (e.g., 0.015 rotations or ~5 degrees) 
     // to decide when to "Lock" the position.

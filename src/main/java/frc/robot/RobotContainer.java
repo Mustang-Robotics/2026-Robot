@@ -27,6 +27,7 @@ import frc.robot.subsystems.IntakeSubsystem;
 import frc.robot.commands.RobotCentricDrive;
 import frc.robot.commands.ZeroShooter;
 import frc.robot.subsystems.DriveSubsystem;
+import frc.robot.subsystems.LED;
 import frc.robot.subsystems.LauncherSubsystem;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.FunctionalCommand;
@@ -57,6 +58,8 @@ public class RobotContainer {
   private final DriveSubsystem m_robotDrive = new DriveSubsystem();
   private final LauncherSubsystem m_launcher = new LauncherSubsystem();
   private final IntakeSubsystem m_intake = new IntakeSubsystem();
+  // Status lights show the shot status (in range / too close / passing)
+  private final LED m_led = new LED(m_robotDrive.getShot());
 
   // The driver's controller
   private final CommandXboxController m_driverController = new CommandXboxController(OIConstants.kDriverControllerPort);
@@ -66,14 +69,6 @@ public class RobotContainer {
 
   private TrapezoidProfile.Constraints rotationSpeed = new TrapezoidProfile.Constraints(540, 720);
   private ProfiledPIDController RotationPID = new ProfiledPIDController(.03, 0, 0.001, rotationSpeed);
-  private TrapezoidProfile.Constraints X_Speed = new TrapezoidProfile.Constraints(0.0, 0.0);
-  private ProfiledPIDController X_PID = new ProfiledPIDController(0, 0, 0.0, X_Speed);
-  private TrapezoidProfile.Constraints Y_Speed = new TrapezoidProfile.Constraints(0.0, 0.0);
-  private ProfiledPIDController Y_PID = new ProfiledPIDController(0, 0, 0.0, Y_Speed);
-  //private TrapezoidProfile.Constraints Center_X_Speed = new TrapezoidProfile.Constraints(0, 0);
-  //private ProfiledPIDController Center_X_PID = new ProfiledPIDController(0, 0, 0, Center_X_Speed);
-  //private TrapezoidProfile.Constraints Center_Y_Speed = new TrapezoidProfile.Constraints(0, 0);
-  //private ProfiledPIDController Center_Y_PID = new ProfiledPIDController(0, 0, 0, Center_Y_Speed);
 
   
 //BLine Path Follower  
@@ -214,10 +209,10 @@ FollowPath.Builder pathBuilder = new FollowPath.Builder(
     return new SequentialCommandGroup(
       autoWait(),
       LTOne,
-      new AutoLaunchDrive(true, X_PID, Y_PID, m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
+      new AutoLaunchDrive(m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
       new ZeroShooter(m_launcher, m_intake),
       LTTwo,
-      new AutoLaunchDrive(true, X_PID, Y_PID, m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
+      new AutoLaunchDrive(m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
       new ZeroShooter(m_launcher, m_intake));
 
     }
@@ -232,10 +227,10 @@ FollowPath.Builder pathBuilder = new FollowPath.Builder(
     return new SequentialCommandGroup(
       autoWait(),
       RTOne,
-      new AutoLaunchDrive(true, X_PID, Y_PID, m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
+      new AutoLaunchDrive(m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
       new ZeroShooter(m_launcher, m_intake),
       RTTwo,
-      new AutoLaunchDrive(true, X_PID, Y_PID, m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
+      new AutoLaunchDrive(m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
       new ZeroShooter(m_launcher, m_intake));
 
     }
@@ -250,10 +245,10 @@ FollowPath.Builder pathBuilder = new FollowPath.Builder(
     return new SequentialCommandGroup(
       autoWait(),
       RBOne,
-      new AutoLaunchDrive(true, X_PID, Y_PID, m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
+      new AutoLaunchDrive(m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
       new ZeroShooter(m_launcher, m_intake),
       RBTwo,
-      new AutoLaunchDrive(true, X_PID, Y_PID, m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
+      new AutoLaunchDrive(m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
       new ZeroShooter(m_launcher, m_intake));
 
     }
@@ -268,10 +263,10 @@ FollowPath.Builder pathBuilder = new FollowPath.Builder(
     return new SequentialCommandGroup(
       autoWait(),
       LBOne,
-      new AutoLaunchDrive(true, X_PID, Y_PID, m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
+      new AutoLaunchDrive(m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
       new ZeroShooter(m_launcher, m_intake),
       LBTwo,
-      new AutoLaunchDrive(true, X_PID, Y_PID, m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
+      new AutoLaunchDrive(m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
       new ZeroShooter(m_launcher, m_intake));
 
     }
@@ -286,10 +281,10 @@ FollowPath.Builder pathBuilder = new FollowPath.Builder(
     return new SequentialCommandGroup(
       autoWait(),
       DD1,
-      new AutoLaunchDrive(true, X_PID, Y_PID, m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
+      new AutoLaunchDrive(m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
       new ZeroShooter(m_launcher, m_intake),
       DD2,
-      new AutoLaunchDrive(true, X_PID, Y_PID, m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
+      new AutoLaunchDrive(m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
       new ZeroShooter(m_launcher, m_intake));
 
     }
@@ -304,10 +299,10 @@ FollowPath.Builder pathBuilder = new FollowPath.Builder(
     return new SequentialCommandGroup(
       autoWait(),
       LT1,
-      new AutoLaunchDrive(true, X_PID, Y_PID, m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
+      new AutoLaunchDrive(m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
       new ZeroShooter(m_launcher, m_intake),
       LT2,
-      new AutoLaunchDrive(true, X_PID, Y_PID, m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
+      new AutoLaunchDrive(m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
       new ZeroShooter(m_launcher, m_intake));
 
     }
@@ -534,10 +529,10 @@ FollowPath.Builder pathBuilder = new FollowPath.Builder(
     return new SequentialCommandGroup(
       new InstantCommand(() -> m_robotDrive.resetOdometry(AutoConstants.BLUE_RIGHT_AUTO)),
       BlueRightPath(),
-      new AutoLaunchDrive(true, X_PID, Y_PID, m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
+      new AutoLaunchDrive(m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
       new ZeroShooter(m_launcher, m_intake),
       BlueRightPathTwo(),
-      new AutoLaunchDrive(true, X_PID, Y_PID, m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
+      new AutoLaunchDrive(m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
       new ZeroShooter(m_launcher, m_intake));
   }
 
@@ -545,10 +540,10 @@ FollowPath.Builder pathBuilder = new FollowPath.Builder(
     return new SequentialCommandGroup(
       new InstantCommand(() -> m_robotDrive.resetOdometry(AutoConstants.BLUE_LEFT_AUTO)),
       BlueLeftPath(),
-      new AutoLaunchDrive(false, X_PID, Y_PID, m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
+      new AutoLaunchDrive(m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
       new ZeroShooter(m_launcher, m_intake),
       BlueLeftPathTwo(),
-      new AutoLaunchDrive(false, X_PID, Y_PID, m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
+      new AutoLaunchDrive(m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
       new ZeroShooter(m_launcher, m_intake));
   }
 
@@ -556,10 +551,10 @@ FollowPath.Builder pathBuilder = new FollowPath.Builder(
     return new SequentialCommandGroup(
       new InstantCommand(() -> m_robotDrive.resetOdometry(AutoConstants.RED_RIGHT_AUTO)),
       RedRightPath(),
-      new AutoLaunchDrive(true, X_PID, Y_PID, m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
+      new AutoLaunchDrive(m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
       new ZeroShooter(m_launcher, m_intake),
       RedRightPathTwo(),
-      new AutoLaunchDrive(true, X_PID, Y_PID, m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
+      new AutoLaunchDrive(m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
       new ZeroShooter(m_launcher, m_intake));
   }
 
@@ -567,10 +562,10 @@ FollowPath.Builder pathBuilder = new FollowPath.Builder(
     return new SequentialCommandGroup(
       new InstantCommand(() -> m_robotDrive.resetOdometry(AutoConstants.RED_LEFT_AUTO)),
       RedLeftPath(),
-      new AutoLaunchDrive(false, X_PID, Y_PID, m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
+      new AutoLaunchDrive(m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
       new ZeroShooter(m_launcher, m_intake),
       RedLeftPathTwo(),
-      new AutoLaunchDrive(false, X_PID, Y_PID, m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
+      new AutoLaunchDrive(m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(3.5),
       new ZeroShooter(m_launcher, m_intake));
   }
 
@@ -578,7 +573,7 @@ FollowPath.Builder pathBuilder = new FollowPath.Builder(
     return new SequentialCommandGroup(
       new InstantCommand(() -> m_robotDrive.resetOdometry(AutoConstants.BLUE_CENTER_AUTO)),
       BlueCenterPath(),
-      new AutoLaunchDrive(false, Center_X_PID, Center_Y_PID, m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(6),
+      new AutoLaunchDrive(m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(6),
       new ZeroShooter(m_launcher, m_intake));
   }
 
@@ -586,7 +581,7 @@ FollowPath.Builder pathBuilder = new FollowPath.Builder(
     return new SequentialCommandGroup(
       new InstantCommand(() -> m_robotDrive.resetOdometry(AutoConstants.RED_CENTER_AUTO)),
       RedCenterPath(),
-      new AutoLaunchDrive(false, Center_X_PID, Center_Y_PID, m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(6),
+      new AutoLaunchDrive(m_launcher, RotationPID, m_robotDrive, m_intake).withTimeout(6),
       new ZeroShooter(m_launcher, m_intake));
   }
 
@@ -594,7 +589,7 @@ FollowPath.Builder pathBuilder = new FollowPath.Builder(
     return new SequentialCommandGroup(
       new InstantCommand(() -> m_robotDrive.resetOdometry(AutoConstants.BLUE_RIGHT_AUTO)),
       BluePassingPathRight(),
-      new AutoLaunchDriveIntake(false, Center_X_PID, Center_Y_PID, m_launcher, RotationPID, m_robotDrive, m_intake)
+      new AutoLaunchDriveIntake(m_launcher, RotationPID, m_robotDrive, m_intake)
     );
   }
 
@@ -602,7 +597,7 @@ FollowPath.Builder pathBuilder = new FollowPath.Builder(
     return new SequentialCommandGroup(
       new InstantCommand(() -> m_robotDrive.resetOdometry(AutoConstants.BLUE_LEFT_AUTO)),
       BluePassingPathLeft(),
-      new AutoLaunchDriveIntake(false, Center_X_PID, Center_Y_PID, m_launcher, RotationPID, m_robotDrive, m_intake)
+      new AutoLaunchDriveIntake(m_launcher, RotationPID, m_robotDrive, m_intake)
     );
   }
 
@@ -610,7 +605,7 @@ FollowPath.Builder pathBuilder = new FollowPath.Builder(
     return new SequentialCommandGroup(
       new InstantCommand(() -> m_robotDrive.resetOdometry(AutoConstants.BLUE_LEFT_AUTO)),
       RedPassingPathRight(),
-      new AutoLaunchDriveIntake(false, Center_X_PID, Center_Y_PID, m_launcher, RotationPID, m_robotDrive, m_intake)
+      new AutoLaunchDriveIntake(m_launcher, RotationPID, m_robotDrive, m_intake)
     );
   }
 
@@ -618,7 +613,7 @@ FollowPath.Builder pathBuilder = new FollowPath.Builder(
     return new SequentialCommandGroup(
       new InstantCommand(() -> m_robotDrive.resetOdometry(AutoConstants.BLUE_LEFT_AUTO)),
       RedPassingPathLeft(),
-      new AutoLaunchDriveIntake(false, Center_X_PID, Center_Y_PID, m_launcher, RotationPID, m_robotDrive, m_intake)
+      new AutoLaunchDriveIntake(m_launcher, RotationPID, m_robotDrive, m_intake)
     );
   }*/
 

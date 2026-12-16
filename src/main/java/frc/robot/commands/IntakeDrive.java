@@ -10,6 +10,7 @@ import frc.robot.subsystems.DriveSubsystem;
 import frc.robot.subsystems.IntakeSubsystem;
 
 public class IntakeDrive extends Command{
+    private double m_rotationSetpoint = 0;
     DriveSubsystem m_drive;
     CommandXboxController m_controller;
     ProfiledPIDController m_PID;
@@ -72,12 +73,12 @@ public class IntakeDrive extends Command{
         double xInput = MathUtil.applyDeadband(m_controller.getRawAxis(1), OIConstants.kDriveDeadband);
         double yInput = MathUtil.applyDeadband(m_controller.getRawAxis(0), OIConstants.kDriveDeadband);
 
-        m_drive.rotationSetpoint = convertAngle(driveStickAngle(xInput, yInput)) + allianceCheck();
+        m_rotationSetpoint = convertAngle(driveStickAngle(xInput, yInput)) + allianceCheck();
 
         // Only apply PID rotation when there is a translation input on the left stick
         double rot = 0;
         if (Math.hypot(xInput, yInput) > 0) {
-            rot = m_PID.calculate(convertAngle(m_drive.getAngle()), m_drive.rotationSetpoint);
+            rot = m_PID.calculate(convertAngle(m_drive.getAngle()), m_rotationSetpoint);
         }else{
             rot = -MathUtil.applyDeadband(m_controller.getRawAxis(4), OIConstants.kDriveDeadband);
         }

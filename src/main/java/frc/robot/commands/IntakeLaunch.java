@@ -47,17 +47,17 @@ public class IntakeLaunch extends Command {
         m_drive.drive(
                 -MathUtil.applyDeadband(m_controller.getRawAxis(1), OIConstants.kDriveDeadband)*.3,
                 -MathUtil.applyDeadband(m_controller.getRawAxis(0), OIConstants.kDriveDeadband)*.3,
-                m_PID.calculate(m_drive.convertGyroAngle(m_drive.getAngle()), m_drive.rotationSetpoint),
+                m_PID.calculate(m_drive.convertGyroAngle(m_drive.getAngle()), m_drive.getShot().getRotationSetpoint()),
                 true);
         
-        double clampedRPM = MathUtil.clamp(m_drive.adjustedRPM, 0, 5000);
+        double clampedRPM = MathUtil.clamp(m_drive.getShot().getRPM(), 0, 5000);
         m_launcher.setSpeed(clampedRPM);
         m_intake.changeSetpoint(intakeSetpoint);
 
         // 2. Performance Checks
         double shooterError = Math.abs(m_launcher.targetSpeed - m_launcher.shooterEncoder.getVelocity());
-        boolean rotationAligned = MathUtil.isNear(m_drive.rotationSetpoint, m_drive.convertGyroAngle(m_drive.getAngle()), m_drive.finalTolerance);
-        boolean distanceValid = m_drive.passing || m_drive.adjustedDistance > 2.436;
+        boolean rotationAligned = MathUtil.isNear(m_drive.getShot().getRotationSetpoint(), m_drive.convertGyroAngle(m_drive.getAngle()), m_drive.getShot().getTolerance());
+        boolean distanceValid = m_drive.getShot().isDistanceValid();
 
         // 3. Hysteresis Logic (100 RPM Start / 500 RPM Stay-Alive)
         if (!m_isFeeding) {
