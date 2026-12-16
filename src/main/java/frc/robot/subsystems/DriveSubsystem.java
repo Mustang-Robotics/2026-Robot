@@ -394,6 +394,7 @@ public class DriveSubsystem extends SubsystemBase {
         pose);
     
     resetPose(pose);
+    m_lastQuestReset = Timer.getTimestamp();
   }
 
   /**
@@ -474,7 +475,6 @@ public class DriveSubsystem extends SubsystemBase {
     // "Downfield" is 0 deg for blue and 180 deg for red, matching the field-relative drive flip.
     Rotation2d downfield = redAlliance() ? Rotation2d.k180deg : Rotation2d.kZero;
     resetOdometry(new Pose2d(getPose().getTranslation(), downfield));
-    m_lastQuestReset = Timer.getTimestamp();
   }
 
   /**
@@ -630,7 +630,6 @@ public class DriveSubsystem extends SubsystemBase {
     double now = Timer.getTimestamp();
     if (!m_hasSeededPosition) {
       resetOdometry(visionPose); // seeds both the pose estimator and QuestNav
-      m_lastQuestReset = now;
       return;
     }
 
